@@ -1,5 +1,7 @@
 // Fase 0 — Test-cronjob.
-// Doel: alleen valideren dat het cron-mechanisme werkt (schedule in vercel.json: elk uur).
+// Doel: alleen valideren dat het cron-mechanisme werkt.
+// Schedule in vercel.json: dagelijks om 06:00 UTC — Vercel Hobby-tier staat alleen
+// dagelijkse cron jobs toe (max. 1x per dag per cron); uurlijkse schedules vereisen Pro.
 // Schrijft een timestamp + statusregel weg naar Vercel Blob, zodat je kunt verifiëren
 // dat de job daadwerkelijk draait, zonder dat er al een echte databron bij betrokken is.
 
