@@ -15,7 +15,7 @@ document.getElementById("logout-btn")?.addEventListener("click", async () => {
     // een placeholder-aanroep die je in Fase 1+ kunt vervangen door een
     // echte /api/status endpoint die de laatste blob-timestamp teruggeeft.
     statusEl.textContent =
-      "Cron-mechanisme: roep handmatig /api/cron/test aan (of wacht op de uurlijkse trigger) " +
+      "Cron-mechanisme: roep handmatig /api/cron/test aan (of wacht op de dagelijkse trigger om 06:00 UTC) " +
       "en controleer het resultaat in je Vercel Blob store onder cron-test/latest.json.";
   } catch (err) {
     statusEl.textContent = "Kon cron-status niet ophalen.";
