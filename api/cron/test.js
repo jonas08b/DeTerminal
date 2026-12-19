@@ -13,6 +13,12 @@ import { put } from "@vercel/blob";
 // die zelf met BLOB_STORE_ID om te authenticeren. Geen handmatige config nodig,
 // zolang "Automatically expose System Environment Variables" aanstaat voor dit
 // project (Project Settings → Environment Variables).
+//
+// LET OP voor latere fases: deze Blob store is ingesteld als "private" (niet
+// publiek benaderbaar via een directe URL). Elke toekomstige put()-aanroep in
+// dit project (macro-data, koersdata, nieuws, enz.) moet dus ook access: "private"
+// gebruiken, anders krijg je dezelfde foutmelding. Dit past bovendien bij sectie 13
+// van Concept_DeTerminal.md: alle data is standaard privé, geen publieke distributie.
 
 export default async function handler(req, res) {
   const payload = {
@@ -28,7 +34,7 @@ export default async function handler(req, res) {
 
   try {
     const blob = await put("cron-test/latest.json", JSON.stringify(payload, null, 2), {
-      access: "public",
+      access: "private",
       contentType: "application/json",
       addRandomSuffix: false,
     });
