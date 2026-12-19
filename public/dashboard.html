@@ -14,8 +14,8 @@
     <nav class="sidebar" aria-label="Hoofdnavigatie desktop">
       <div class="sidebar-logo">De Terminal</div>
       <ul>
-        <li><a href="#dashboard" class="active">Dashboard</a></li>
-        <li><a href="#portfolio">Portfolio</a></li>
+        <li><a href="/dashboard.html" class="active">Dashboard</a></li>
+        <li><a href="/portfolio.html">Portfolio</a></li>
         <li><a href="#analysis">Analysis</a></li>
         <li><a href="#macro">Macro</a></li>
         <li><a href="#news">News</a></li>
@@ -42,11 +42,19 @@
       </header>
 
       <section class="placeholder-panel">
-        <h1>Fase 0 — Fundament</h1>
+        <h1>Fase 1 — Portfolio Management is live</h1>
         <p>
-          Dit is het lege skelet van De Terminal: authenticatie, responsive layout
-          en data-infrastructuur (Blob/Postgres/cron) zijn aangesloten en getest.
-          Nog geen module bevat echte data — dat begint in Fase 1 (Portfolio Management).
+          Authenticatie, responsive layout en data-infrastructuur (Blob/Postgres/cron)
+          zijn aangesloten (Fase 0). De kernmodule <strong>Portfolio Management</strong>
+          is nu gebouwd: portefeuilles, posities, transacties (trade journal), cashbeheer
+          en dividend tracking — volledig op eigen ingevoerde data, zonder externe
+          databron (zie <a href="/portfolio.html">Portfolio</a>).
+        </p>
+        <p>
+          Nog niet beschikbaar in deze fase: live koersen, benchmark-vergelijking en
+          dagelijkse P&amp;L — die vereisen koersdata uit Fase 2 (Twelve Data).
+          Tot die tijd kun je per positie handmatig een koers invoeren op de
+          Portfolio-pagina.
         </p>
         <div id="cron-status" class="status-box">Cron-status wordt geladen…</div>
       </section>
@@ -55,9 +63,9 @@
 
   <!-- Mobile: compacte bottom navigation, 5 hoofdonderdelen (sectie 10/11) -->
   <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
-    <a href="#home" class="active">Home</a>
+    <a href="/dashboard.html" class="active">Home</a>
     <a href="#markets">Markets</a>
-    <a href="#portfolio">Portfolio</a>
+    <a href="/portfolio.html">Portfolio</a>
     <a href="#news">News</a>
     <a href="#more">More</a>
   </nav>
