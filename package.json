@@ -7,7 +7,7 @@
     "dev": "vercel dev"
   },
   "dependencies": {
-    "@vercel/blob": "^1.1.1",
+    "@vercel/blob": "^2.4.0",
     "@neondatabase/serverless": "^0.10.1"
   }
 }
