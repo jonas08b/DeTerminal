@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De Terminal — Dashboard</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <!-- Desktop: vaste linkerzijbalk (sectie 10/11) -->
+    <nav class="sidebar" aria-label="Hoofdnavigatie desktop">
+      <div class="sidebar-logo">De Terminal</div>
+      <ul>
+        <li><a href="#dashboard" class="active">Dashboard</a></li>
+        <li><a href="#portfolio">Portfolio</a></li>
+        <li><a href="#analysis">Analysis</a></li>
+        <li><a href="#macro">Macro</a></li>
+        <li><a href="#news">News</a></li>
+        <li><a href="#calendar">Economic Calendar</a></li>
+        <li><a href="#ratings">Analyst Ratings</a></li>
+        <li><a href="#tape">Market Tape</a></li>
+        <li><a href="#movers">Top Movers</a></li>
+        <li><a href="#losers">Top Losses</a></li>
+        <li class="nav-group">Quant &amp; Development</li>
+        <li><a href="#ict-fund">ICT Studio · Fund Creator</a></li>
+        <li><a href="#ict-model">ICT Studio · Model Creator</a></li>
+        <li><a href="#ict-indicator">ICT Studio · Indicator Creator</a></li>
+        <li><a href="#ict-backtest">ICT Studio · Backtesting</a></li>
+        <li><a href="#ai-research">AI Research Assistant</a></li>
+        <li><a href="#settings">Settings &amp; Customization</a></li>
+      </ul>
+      <button id="logout-btn" class="logout-btn">Uitloggen</button>
+    </nav>
+
+    <!-- Hoofdcontent: placeholder voor Fase 1+ -->
+    <main class="main-content">
+      <header class="topbar">
+        <input type="search" class="global-search" placeholder="Global Search…">
+      </header>
+
+      <section class="placeholder-panel">
+        <h1>Fase 0 — Fundament</h1>
+        <p>
+          Dit is het lege skelet van De Terminal: authenticatie, responsive layout
+          en data-infrastructuur (Blob/Postgres/cron) zijn aangesloten en getest.
+          Nog geen module bevat echte data — dat begint in Fase 1 (Portfolio Management).
+        </p>
+        <div id="cron-status" class="status-box">Cron-status wordt geladen…</div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile: compacte bottom navigation, 5 hoofdonderdelen (sectie 10/11) -->
+  <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
+    <a href="#home" class="active">Home</a>
+    <a href="#markets">Markets</a>
+    <a href="#portfolio">Portfolio</a>
+    <a href="#news">News</a>
+    <a href="#more">More</a>
+  </nav>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
