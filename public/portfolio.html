@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De Terminal — Portfolio</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <!-- Desktop: vaste linkerzijbalk (sectie 10/11) -->
+    <nav class="sidebar" aria-label="Hoofdnavigatie desktop">
+      <div class="sidebar-logo">De Terminal</div>
+      <ul>
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/portfolio.html" class="active">Portfolio</a></li>
+        <li><a href="#analysis">Analysis</a></li>
+        <li><a href="#macro">Macro</a></li>
+        <li><a href="#news">News</a></li>
+        <li><a href="#calendar">Economic Calendar</a></li>
+        <li><a href="#ratings">Analyst Ratings</a></li>
+        <li><a href="#tape">Market Tape</a></li>
+        <li><a href="#movers">Top Movers</a></li>
+        <li><a href="#losers">Top Losses</a></li>
+        <li class="nav-group">Quant &amp; Development</li>
+        <li><a href="#ict-fund">ICT Studio · Fund Creator</a></li>
+        <li><a href="#ict-model">ICT Studio · Model Creator</a></li>
+        <li><a href="#ict-indicator">ICT Studio · Indicator Creator</a></li>
+        <li><a href="#ict-backtest">ICT Studio · Backtesting</a></li>
+        <li><a href="#ai-research">AI Research Assistant</a></li>
+        <li><a href="#settings">Settings &amp; Customization</a></li>
+      </ul>
+      <button id="logout-btn" class="logout-btn">Uitloggen</button>
+    </nav>
+
+    <main class="main-content">
+      <header class="topbar">
+        <input type="search" class="global-search" placeholder="Global Search…">
+      </header>
+
+      <section class="panel">
+        <div class="panel-header">
+          <h1>Portfolio Management</h1>
+          <div class="portfolio-switcher">
+            <select id="portfolio-select" aria-label="Kies portefeuille">
+              <option value="">Alle portefeuilles (totaal)</option>
+            </select>
+            <button id="new-portfolio-btn" class="btn btn-secondary">+ Nieuwe portefeuille</button>
+          </div>
+        </div>
+
+        <div id="feedback" class="feedback" hidden></div>
+
+        <!-- Nieuwe portefeuille (verborgen tot geklikt) -->
+        <form id="new-portfolio-form" class="inline-form" hidden>
+          <input type="text" id="np-name" placeholder="Naam (bv. Long-term)" required>
+          <select id="np-type" required>
+            <option value="long-term">Long-term investing</option>
+            <option value="swing">Swing trading</option>
+            <option value="dividend">Dividend investing</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Aanmaken</button>
+          <button type="button" id="np-cancel" class="btn btn-ghost">Annuleren</button>
+        </form>
+
+        <!-- Overview cards -->
+        <div class="card-grid" id="overview-cards">
+          <div class="metric-card">
+            <div class="metric-label">Totale waarde</div>
+            <div class="metric-value" id="m-total-value">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Cashpositie</div>
+            <div class="metric-value" id="m-cash">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Totaal rendement</div>
+            <div class="metric-value" id="m-return">—</div>
+            <div class="metric-sub" id="m-return-pct"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Dagelijkse P&amp;L</div>
+            <div class="metric-value metric-pending" id="m-daily">— (Fase 2)</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Ongerealiseerd P&amp;L</div>
+            <div class="metric-value" id="m-unrealized">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Gerealiseerd P&amp;L</div>
+            <div class="metric-value" id="m-realized">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Ontvangen dividenden</div>
+            <div class="metric-value" id="m-dividends">—</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Netto inleg</div>
+            <div class="metric-value" id="m-deposited">—</div>
+          </div>
+        </div>
+        <p class="price-status" id="price-status-note"></p>
+      </section>
+
+      <!-- Posities -->
+      <section class="panel" id="positions-section">
+        <div class="panel-header"><h2>Posities</h2></div>
+        <div class="table-wrap">
+          <table class="data-table" id="positions-table">
+            <thead>
+              <tr>
+                <th>Ticker</th><th>Aantal</th><th>Gem. aankoopprijs</th>
+                <th>Koers</th><th>Marktwaarde</th><th>Ongerealiseerd P&amp;L</th><th></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="empty-note" id="positions-empty" hidden>Geen open posities. Voeg een buy-transactie toe hieronder.</p>
+        </div>
+      </section>
+
+      <!-- Nieuwe transactie -->
+      <section class="panel">
+        <div class="panel-header"><h2>Nieuwe transactie (buy/sell)</h2></div>
+        <form id="transaction-form" class="grid-form">
+          <input type="text" id="tx-ticker" placeholder="Ticker (bv. AAPL)" required>
+          <select id="tx-side" required>
+            <option value="buy">Buy</option>
+            <option value="sell">Sell</option>
+          </select>
+          <input type="number" id="tx-quantity" placeholder="Aantal" step="any" min="0" required>
+          <input type="number" id="tx-price" placeholder="Prijs per stuk" step="any" min="0" required>
+          <input type="text" id="tx-currency" placeholder="Valuta" value="USD" maxlength="8">
+          <input type="datetime-local" id="tx-executed-at">
+          <input type="text" id="tx-note" placeholder="Notitie / reden" class="span-2">
+          <input type="url" id="tx-screenshot" placeholder="Screenshot-URL (optioneel)" class="span-2">
+          <button type="submit" class="btn btn-primary span-2">Transactie opslaan</button>
+        </form>
+      </section>
+
+      <!-- Cash -->
+      <section class="panel">
+        <div class="panel-header"><h2>Cashbeheer</h2></div>
+        <form id="cash-form" class="grid-form-sm">
+          <select id="cash-type" required>
+            <option value="deposit">Storting</option>
+            <option value="withdrawal">Opname</option>
+          </select>
+          <input type="number" id="cash-amount" placeholder="Bedrag" step="any" min="0" required>
+          <input type="text" id="cash-currency" placeholder="Valuta" value="EUR" maxlength="8">
+          <input type="text" id="cash-note" placeholder="Notitie (optioneel)">
+          <button type="submit" class="btn btn-primary">Toevoegen</button>
+        </form>
+        <div class="table-wrap">
+          <table class="data-table" id="cash-table">
+            <thead><tr><th>Datum</th><th>Type</th><th>Bedrag</th><th>Notitie</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Dividenden -->
+      <section class="panel">
+        <div class="panel-header"><h2>Dividend tracking</h2></div>
+        <form id="dividend-form" class="grid-form-sm">
+          <input type="text" id="div-ticker" placeholder="Ticker" required>
+          <input type="number" id="div-amount" placeholder="Bedrag" step="any" min="0" required>
+          <input type="text" id="div-currency" placeholder="Valuta" value="USD" maxlength="8">
+          <input type="date" id="div-pay-date">
+          <input type="text" id="div-note" placeholder="Notitie (optioneel)">
+          <button type="submit" class="btn btn-primary">Dividend registreren</button>
+        </form>
+        <div class="table-wrap">
+          <table class="data-table" id="dividends-table">
+            <thead><tr><th>Datum</th><th>Ticker</th><th>Bedrag</th><th>Notitie</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Trade journal -->
+      <section class="panel">
+        <div class="panel-header"><h2>Trade journal</h2></div>
+        <div class="table-wrap">
+          <table class="data-table" id="journal-table">
+            <thead>
+              <tr><th>Datum</th><th>Ticker</th><th>Side</th><th>Aantal</th><th>Prijs</th>
+                  <th>Realized P&amp;L</th><th>Notitie</th><th>Screenshot</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p class="empty-note" id="journal-empty" hidden>Nog geen transacties voor deze portefeuille.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile: compacte bottom navigation, 5 hoofdonderdelen (sectie 10/11) -->
+  <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
+    <a href="/dashboard.html">Home</a>
+    <a href="#markets">Markets</a>
+    <a href="/portfolio.html" class="active">Portfolio</a>
+    <a href="#news">News</a>
+    <a href="#more">More</a>
+  </nav>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/portfolio.js"></script>
+</body>
+</html>
