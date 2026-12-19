@@ -1,6 +1,7 @@
-// Fase 0 — Database-init: maakt de (nog lege) schema's/tabellen aan in Neon Postgres.
-// Roep deze route één keer handmatig aan na het aansluiten van Neon (env var DATABASE_URL).
-// Bevat alleen structuur zonder data — portfolio-inhoud volgt in Fase 1.
+// Fase 0 — Database-init, uitgebreid in Fase 1 met Portfolio Management-schema.
+// Roep deze route (opnieuw) aan na het aansluiten van Neon (env var DATABASE_URL).
+// Alle statements zijn idempotent (IF NOT EXISTS / ADD COLUMN IF NOT EXISTS), dus
+// opnieuw aanroepen na een update van dit bestand is veilig.
 
 import { neon } from "@neondatabase/serverless";
 
@@ -17,8 +18,7 @@ export default async function handler(req, res) {
   const sql = neon(process.env.DATABASE_URL);
 
   try {
-    // Lege structuur, conform Architectuuroverzicht.md:
-    // portfolio/transacties horen in relationele tabellen (eigen data, geen externe bron).
+    // ---------- Fase 0: basisstructuur (eigen data, geen externe bron) ----------
     await sql`
       CREATE TABLE IF NOT EXISTS portfolios (
         id SERIAL PRIMARY KEY,
@@ -36,7 +36,8 @@ export default async function handler(req, res) {
         quantity NUMERIC NOT NULL,
         avg_price NUMERIC NOT NULL,
         currency TEXT NOT NULL DEFAULT 'USD',
-        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        UNIQUE (portfolio_id, ticker)
       );
     `;
 
@@ -56,7 +57,46 @@ export default async function handler(req, res) {
       );
     `;
 
-    return res.status(200).json({ ok: true, message: "Schema's aangemaakt (leeg, Fase 0)." });
+    // ---------- Fase 1: Portfolio Management ----------
+
+    // Positions: handmatige koers (totdat Fase 2 koersdata aansluit) + realized P&L op transacties.
+    await sql`ALTER TABLE positions ADD COLUMN IF NOT EXISTS manual_price NUMERIC;`;
+    await sql`ALTER TABLE positions ADD COLUMN IF NOT EXISTS manual_price_updated_at TIMESTAMPTZ;`;
+    await sql`ALTER TABLE transactions ADD COLUMN IF NOT EXISTS realized_pnl NUMERIC;`;
+
+    // Cashbeheer: stortingen/opnames per portefeuille (buy/sell cash-effect wordt
+    // berekend uit transactions, dus niet nogmaals hier opgeslagen).
+    await sql`
+      CREATE TABLE IF NOT EXISTS cash_movements (
+        id SERIAL PRIMARY KEY,
+        portfolio_id INTEGER NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+        type TEXT NOT NULL, -- 'deposit' | 'withdrawal'
+        amount NUMERIC NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        note TEXT,
+        executed_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `;
+
+    // Dividend tracking (sectie 1, Concept_DeTerminal.md).
+    await sql`
+      CREATE TABLE IF NOT EXISTS dividends (
+        id SERIAL PRIMARY KEY,
+        portfolio_id INTEGER NOT NULL REFERENCES portfolios(id) ON DELETE CASCADE,
+        ticker TEXT NOT NULL,
+        amount NUMERIC NOT NULL,
+        currency TEXT NOT NULL DEFAULT 'USD',
+        pay_date TIMESTAMPTZ NOT NULL,
+        note TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `;
+
+    return res.status(200).json({
+      ok: true,
+      message: "Schema's aangemaakt/bijgewerkt (Fase 0 + Fase 1 — Portfolio Management).",
+    });
   } catch (err) {
     return res.status(500).json({ ok: false, error: String(err) });
   }
