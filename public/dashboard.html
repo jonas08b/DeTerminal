@@ -16,14 +16,14 @@
       <ul>
         <li><a href="/dashboard.html" class="active">Dashboard</a></li>
         <li><a href="/portfolio.html">Portfolio</a></li>
-        <li><a href="#analysis">Analysis</a></li>
+        <li><a href="/analysis.html">Analysis</a></li>
         <li><a href="#macro">Macro</a></li>
         <li><a href="#news">News</a></li>
         <li><a href="#calendar">Economic Calendar</a></li>
         <li><a href="#ratings">Analyst Ratings</a></li>
-        <li><a href="#tape">Market Tape</a></li>
-        <li><a href="#movers">Top Movers</a></li>
-        <li><a href="#losers">Top Losses</a></li>
+        <li><a href="/market.html">Market Tape</a></li>
+        <li><a href="/market.html#movers">Top Movers</a></li>
+        <li><a href="/market.html#losers">Top Losses</a></li>
         <li class="nav-group">Quant &amp; Development</li>
         <li><a href="#ict-fund">ICT Studio · Fund Creator</a></li>
         <li><a href="#ict-model">ICT Studio · Model Creator</a></li>
@@ -41,20 +41,24 @@
         <input type="search" class="global-search" placeholder="Global Search…">
       </header>
 
+      <!-- Live Market Tape strip (sectie 7), gedeeld component: js/tape.js -->
+      <div id="tape-strip" class="tape-strip"><div class="tape-loading">Live Market Tape wordt geladen…</div></div>
+
       <section class="placeholder-panel">
-        <h1>Fase 1 — Portfolio Management is live</h1>
+        <h1>Fase 2 — Technical Analysis + Live Market Tape is live</h1>
         <p>
-          Authenticatie, responsive layout en data-infrastructuur (Blob/Postgres/cron)
-          zijn aangesloten (Fase 0). De kernmodule <strong>Portfolio Management</strong>
-          is nu gebouwd: portefeuilles, posities, transacties (trade journal), cashbeheer
-          en dividend tracking — volledig op eigen ingevoerde data, zonder externe
-          databron (zie <a href="/portfolio.html">Portfolio</a>).
+          <strong>Portfolio Management</strong> (Fase 1) blijft de kernmodule (zie
+          <a href="/portfolio.html">Portfolio</a>). In <strong>Fase 2</strong> is koersdata
+          aangesloten via Twelve Data: candlestick-charts met indicatoren (SMA/EMA, RSI,
+          MACD, ATR, Bollinger Bands, VWAP, Fibonacci) op <a href="/analysis.html">Analysis</a>,
+          en een <a href="/market.html">Live Market Tape</a> met Top Movers/Losses.
+          Portfolio-posities tonen nu live koersen, dagelijkse P&amp;L en een
+          benchmark-vergelijking t.o.v. de S&amp;P 500 (tenzij je handmatig een koers
+          hebt ingevoerd).
         </p>
         <p>
-          Nog niet beschikbaar in deze fase: live koersen, benchmark-vergelijking en
-          dagelijkse P&amp;L — die vereisen koersdata uit Fase 2 (Twelve Data).
-          Tot die tijd kun je per positie handmatig een koers invoeren op de
-          Portfolio-pagina.
+          Nog niet beschikbaar: Macro Dashboard, Economic Calendar, Analyst Ratings, News
+          en Market Breadth (zie <code>ontwikkelfases.md</code> voor de volgende fases).
         </p>
         <div id="cron-status" class="status-box">Cron-status wordt geladen…</div>
       </section>
@@ -64,12 +68,13 @@
   <!-- Mobile: compacte bottom navigation, 5 hoofdonderdelen (sectie 10/11) -->
   <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
     <a href="/dashboard.html" class="active">Home</a>
-    <a href="#markets">Markets</a>
+    <a href="/market.html">Markets</a>
     <a href="/portfolio.html">Portfolio</a>
     <a href="#news">News</a>
     <a href="#more">More</a>
   </nav>
 
   <script src="/js/app.js"></script>
+  <script src="/js/tape.js"></script>
 </body>
 </html>
