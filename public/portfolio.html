@@ -48,6 +48,7 @@
               <option value="">Alle portefeuilles (totaal)</option>
             </select>
             <button id="new-portfolio-btn" class="btn btn-secondary">+ Nieuwe portefeuille</button>
+            <button id="delete-portfolio-btn" class="btn btn-danger" hidden>Portefeuille verwijderen</button>
           </div>
         </div>
 
@@ -187,12 +188,21 @@
           <table class="data-table" id="journal-table">
             <thead>
               <tr><th>Datum</th><th>Ticker</th><th>Side</th><th>Aantal</th><th>Prijs</th>
-                  <th>Realized P&amp;L</th><th>Notitie</th><th>Screenshot</th></tr>
+                  <th>Realized P&amp;L</th><th>Notitie</th><th>Screenshot</th><th></th></tr>
             </thead>
             <tbody></tbody>
           </table>
           <p class="empty-note" id="journal-empty" hidden>Nog geen transacties voor deze portefeuille.</p>
         </div>
+
+        <!-- Bewerk-formulier voor notitie/screenshot van één transactie (verborgen tot geopend) -->
+        <form id="journal-edit-form" class="inline-form" hidden>
+          <input type="hidden" id="je-id">
+          <input type="text" id="je-note" placeholder="Notitie / reden" class="span-2">
+          <input type="url" id="je-screenshot" placeholder="Screenshot-URL (optioneel)" class="span-2">
+          <button type="submit" class="btn btn-primary">Opslaan</button>
+          <button type="button" id="je-cancel" class="btn btn-ghost">Annuleren</button>
+        </form>
       </section>
     </main>
   </div>
