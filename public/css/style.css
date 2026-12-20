@@ -308,3 +308,55 @@ input[type="date"], input[type="datetime-local"] {
   .grid-form { grid-template-columns: 1fr; }
   .grid-form .span-2 { grid-column: span 1; }
 }
+
+/* ---------- Fase 2: Technical Analysis + Live Market Tape ---------- */
+
+.tape-strip {
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0;
+}
+.tape-track {
+  display: inline-flex;
+  animation: tape-scroll 60s linear infinite;
+}
+.tape-strip:hover .tape-track { animation-play-state: paused; }
+@keyframes tape-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+.tape-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0 1.1rem;
+  border-right: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+.tape-item.tape-stale { opacity: 0.7; }
+.tape-label { color: var(--text-dim); }
+.tape-value { font-weight: 600; }
+.tape-value.tape-na { color: var(--text-dim); font-weight: 400; }
+.tape-pct { font-size: 0.8rem; }
+.tape-loading { padding: 0.5rem 1rem; color: var(--text-dim); font-size: 0.85rem; }
+
+.indicator-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.82rem;
+  color: var(--text-dim);
+}
+.indicator-toggles label { display: flex; align-items: center; gap: 0.3rem; cursor: pointer; }
+
+.chart-container { width: 100%; }
+.chart-sub-container { width: 100%; margin-top: 0.5rem; }
+
+.mini-heading { font-size: 0.85rem; color: var(--text-dim); margin: 0 0 0.4rem; text-transform: uppercase; letter-spacing: 0.03em; }
+
+@media (max-width: 640px) {
+  .card-grid[style] { grid-template-columns: 1fr !important; }
+}
