@@ -29,11 +29,12 @@
         const status = item.meta ? item.meta.status : "unavailable";
         const unavailable = status === "unavailable" || item.price === null || item.price === undefined;
         const tr = document.createElement("tr");
+        if (item.meta && item.meta.error) tr.title = item.meta.error;
         tr.innerHTML = `
           <td>${item.label}</td>
           <td>${unavailable ? "n/b" : Number(item.price).toLocaleString("nl-BE", { maximumFractionDigits: 2 })}</td>
           <td class="${unavailable ? "" : item.percentChange >= 0 ? "pnl-positive" : "pnl-negative"}">${unavailable ? "—" : fmtPct(item.percentChange)}</td>
-          <td class="price-status">${status}</td>
+          <td class="price-status">${status}${item.meta && item.meta.error ? ` (${item.meta.error})` : ""}</td>
         `;
         tbody.appendChild(tr);
       }
