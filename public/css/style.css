@@ -237,6 +237,7 @@ input[type="date"], input[type="datetime-local"] {
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #04140a; }
 .btn-secondary { background: transparent; color: var(--text); }
 .btn-ghost { background: transparent; color: var(--text-dim); }
+.btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
 .btn-sm { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
 
 .feedback {
