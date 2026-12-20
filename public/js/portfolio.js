@@ -257,7 +257,7 @@
     if (!confirmed) return;
 
     try {
-      await api(`/api/portfolios/${state.currentPortfolioId}`, { method: "DELETE" });
+      await api(`/api/portfolios?id=${state.currentPortfolioId}`, { method: "DELETE" });
       state.currentPortfolioId = null;
       $("#delete-portfolio-btn").hidden = true;
       await loadPortfolios();
@@ -385,7 +385,7 @@
     e.preventDefault();
     const id = $("#je-id").value;
     try {
-      await api(`/api/transactions/${id}`, {
+      await api(`/api/transactions?id=${id}`, {
         method: "PATCH",
         body: JSON.stringify({
           note: $("#je-note").value,
