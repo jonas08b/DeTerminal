@@ -2,7 +2,7 @@
   "name": "de-terminal",
   "version": "0.1.0",
   "private": true,
-  "description": "Persoonlijke aandelenterminal - Fase 1 (Portfolio Management)",
+  "description": "Persoonlijke aandelenterminal - Fase 2 (Portfolio Management + Technical Analysis/Live Market Tape)",
   "scripts": {
     "dev": "vercel dev"
   },
