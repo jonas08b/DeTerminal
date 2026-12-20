@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De Terminal — Market Tape</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <nav class="sidebar" aria-label="Hoofdnavigatie desktop">
+      <div class="sidebar-logo">De Terminal</div>
+      <ul>
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/portfolio.html">Portfolio</a></li>
+        <li><a href="/analysis.html">Analysis</a></li>
+        <li><a href="#macro">Macro</a></li>
+        <li><a href="#news">News</a></li>
+        <li><a href="#calendar">Economic Calendar</a></li>
+        <li><a href="#ratings">Analyst Ratings</a></li>
+        <li><a href="/market.html" class="active">Market Tape</a></li>
+        <li><a href="/market.html#movers">Top Movers</a></li>
+        <li><a href="/market.html#losers">Top Losses</a></li>
+        <li class="nav-group">Quant &amp; Development</li>
+        <li><a href="#ict-fund">ICT Studio · Fund Creator</a></li>
+        <li><a href="#ict-model">ICT Studio · Model Creator</a></li>
+        <li><a href="#ict-indicator">ICT Studio · Indicator Creator</a></li>
+        <li><a href="#ict-backtest">ICT Studio · Backtesting</a></li>
+        <li><a href="#ai-research">AI Research Assistant</a></li>
+        <li><a href="#settings">Settings &amp; Customization</a></li>
+      </ul>
+      <button id="logout-btn" class="logout-btn">Uitloggen</button>
+    </nav>
+
+    <main class="main-content">
+      <header class="topbar">
+        <input type="search" class="global-search" placeholder="Global Search…">
+      </header>
+
+      <div id="tape-strip" class="tape-strip"><div class="tape-loading">Live Market Tape wordt geladen…</div></div>
+
+      <section class="panel">
+        <div class="panel-header"><h1>Live Market Tape</h1></div>
+        <div class="table-wrap">
+          <table class="data-table" id="tape-table">
+            <thead><tr><th>Instrument</th><th>Koers</th><th>Dag %</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" id="movers">
+        <div class="panel-header">
+          <h2>Top Movers / Top Losses</h2>
+        </div>
+        <p class="price-status">
+          Scope (sectie 14, Concept_DeTerminal.md): een vrije, gratis Twelve Data-aansluiting
+          dekt geen brede marktscan van alle beursgenoteerde aandelen (geen screener-endpoint
+          op het gratis plan). Deze ranking werkt daarom op je eigen portfolio-tickers,
+          aangevuld met tickers die je hieronder tijdelijk toevoegt (alleen voor deze sessie,
+          niet opgeslagen — een echte Watchlist-module volgt in Fase 7).
+        </p>
+        <form id="watch-form" class="inline-form">
+          <input type="text" id="watch-ticker" placeholder="Ticker toevoegen (bv. NVDA)">
+          <button type="submit" class="btn btn-secondary">Toevoegen aan sessie</button>
+          <button type="button" id="watch-refresh" class="btn btn-primary">Ververs ranking</button>
+        </form>
+        <div class="card-grid" style="grid-template-columns: 1fr 1fr;">
+          <div>
+            <h3 class="mini-heading">Top Movers (gainers)</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="movers-table">
+                <thead><tr><th>Ticker</th><th>Koers</th><th>Dag %</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="losers">
+            <h3 class="mini-heading">Top Losses (losers)</h3>
+            <div class="table-wrap">
+              <table class="data-table" id="losers-table">
+                <thead><tr><th>Ticker</th><th>Koers</th><th>Dag %</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header"><h2>Market Breadth</h2></div>
+        <p class="price-status">
+          Market Breadth (advancing/declining, 52-week highs/lows, % boven 50/200-daags
+          gemiddelde, Advance/Decline Line, sectorheatmap) vereist een brede marktscan over
+          honderden/duizenden tickers tegelijk. Dit is op een gratis Twelve Data-plan niet
+          haalbaar binnen de rate limits (sectie 14, randvoorwaarde 1: scope beperkt tot
+          persoonlijke watchlist/portfolio) en wordt daarom in Fase 2 niet gebouwd.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
+    <a href="/dashboard.html">Home</a>
+    <a href="/market.html" class="active">Markets</a>
+    <a href="/portfolio.html">Portfolio</a>
+    <a href="#news">News</a>
+    <a href="#more">More</a>
+  </nav>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/tape.js"></script>
+  <script src="/js/market.js"></script>
+</body>
+</html>
