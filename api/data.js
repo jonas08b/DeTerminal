@@ -1,5 +1,5 @@
-// PAD: api/[...route].js
-// Fase 1 — Portfolio Management, samengevoegd tot ÉÉN catch-all Serverless Function.
+// PAD: api/data.js
+// Fase 1 — Portfolio Management, samengevoegd tot ÉÉN Serverless Function.
 //
 // Waarom samengevoegd: Vercel's Hobby-plan staat max. 12 Serverless Functions per
 // deployment toe. Elk los bestand onder api/ (behalve bestanden die met "_" beginnen,
@@ -7,11 +7,15 @@
 // cash, dividends, overview) in één bestand te bundelen, blijft het totaal aantal functies
 // laag (login, logout, db-init, cron/test, en dit bestand = 5), met ruimte voor latere fases.
 //
-// Vercel geeft statische bestanden (api/login.js, api/logout.js, api/db-init.js,
-// api/cron/test.js) altijd voorrang boven deze catch-all, dus die blijven apart werken
-// zoals voorheen.
+// Waarom een GEWONE bestandsnaam (data.js) i.p.v. een catch-all ([...route].js):
+// een bestandsnaam met vierkante haken wordt door sommige web-editors (zoals GitHub's
+// online bestandsbeheer) soms stilletjes "gecorrigeerd" (bv. drie losse punten "..."
+// omgezet naar het ellipsis-teken "…"), waardoor Vercel het niet meer als catch-all-route
+// herkent — zonder dat dit zichtbaar is in de bestandsnaam. Door gewoon vercel.json
+// te gebruiken om /api/portfolios, /api/transactions, enz. allemaal door te sturen naar
+// dit ene bestand (zie "rewrites" in vercel.json), valt die hele kwetsbaarheid weg.
 //
-// URL's (LET OP: het item-id gaat via een query-param, niet via het pad — zie onder):
+// URL's die de gebruiker/frontend aanroept blijven ongewijzigd:
 //   GET/POST   /api/portfolios
 //   GET/DELETE /api/portfolios?id=5
 //   GET/POST   /api/transactions
@@ -21,15 +25,9 @@
 //   GET/POST   /api/dividends
 //   GET        /api/overview
 //
-// Waarom het id via ?id=... en niet via /api/portfolios/5 (pad-segment): Vercel's
-// bestandssysteem-routing voor een catch-all buiten Next.js matcht single-segment
-// paden (/api/portfolios) betrouwbaar, maar gaf 404 op multi-segment paden
-// (/api/portfolios/5) in de praktijk op dit account/project. Door het id altijd als
-// query-param door te geven, blijft elk verzoek één enkel padsegment en valt die hele
-// categorie routing-problemen weg.
-//
-// req.query.route bevat de padsegmenten na /api/ als array, bv. voor /api/portfolios
-// is route = ["portfolios"].
+// vercel.json stuurt elk van deze paden door naar /api/data?route=<naam>, met behoud
+// van de oorspronkelijke query-parameters (id, portfolioId, enz.). req.query.route
+// is daardoor hier altijd een plat string zoals "portfolios", nooit een array.
 
 import { getSql, handleDbError, requireString, toNumber } from "./_db.js";
 
