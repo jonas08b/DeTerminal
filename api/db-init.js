@@ -93,9 +93,21 @@ export default async function handler(req, res) {
       );
     `;
 
+    // ---------- Fase 2: Technical Analysis + Live Market Tape ----------
+    // Lazy TTL-cache voor Twelve Data-respons (quotes, candles, tape) — zie api/_market.js
+    // voor de rationale (Postgres i.p.v. Blob, lazy-refresh i.p.v. uurlijkse cron).
+    await sql`
+      CREATE TABLE IF NOT EXISTS market_cache (
+        key TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ok',
+        fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `;
+
     return res.status(200).json({
       ok: true,
-      message: "Schema's aangemaakt/bijgewerkt (Fase 0 + Fase 1 — Portfolio Management).",
+      message: "Schema's aangemaakt/bijgewerkt (Fase 0 + Fase 1 + Fase 2 — Portfolio Management, Technical Analysis/Live Market Tape).",
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: String(err) });
