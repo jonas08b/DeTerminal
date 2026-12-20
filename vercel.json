@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/test",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/macro",
+      "schedule": "0 7 * * *"
     }
   ],
   "rewrites": [
@@ -14,6 +18,9 @@
     { "source": "/api/overview", "destination": "/api/data?route=overview" },
     { "source": "/api/quote", "destination": "/api/market?route=quote" },
     { "source": "/api/candles", "destination": "/api/market?route=candles" },
-    { "source": "/api/tape", "destination": "/api/market?route=tape" }
+    { "source": "/api/tape", "destination": "/api/market?route=tape" },
+    { "source": "/api/macro-indicators", "destination": "/api/macro?route=indicators" },
+    { "source": "/api/macro-central-banks", "destination": "/api/macro?route=central-banks" },
+    { "source": "/api/macro-global-markets", "destination": "/api/macro?route=global-markets" }
   ]
 }
