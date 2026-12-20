@@ -105,9 +105,22 @@ export default async function handler(req, res) {
       );
     `;
 
+    // ---------- Fase 3: Macro Dashboard ----------
+    // Zelfde lazy TTL-cache-patroon als market_cache (api/_market.js), maar los
+    // bewaard omdat macro-reeksen (FRED/ECB) een andere levensduur (12u i.p.v.
+    // 15min/6u) en sleutelstructuur hebben — zie api/_macro.js.
+    await sql`
+      CREATE TABLE IF NOT EXISTS macro_cache (
+        key TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ok',
+        fetched_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      );
+    `;
+
     return res.status(200).json({
       ok: true,
-      message: "Schema's aangemaakt/bijgewerkt (Fase 0 + Fase 1 + Fase 2 — Portfolio Management, Technical Analysis/Live Market Tape).",
+      message: "Schema's aangemaakt/bijgewerkt (Fase 0 t/m Fase 3 — Portfolio Management, Technical Analysis/Live Market Tape, Macro Dashboard).",
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: String(err) });
