@@ -16,14 +16,14 @@
       <ul>
         <li><a href="/dashboard.html">Dashboard</a></li>
         <li><a href="/portfolio.html" class="active">Portfolio</a></li>
-        <li><a href="#analysis">Analysis</a></li>
+        <li><a href="/analysis.html">Analysis</a></li>
         <li><a href="#macro">Macro</a></li>
         <li><a href="#news">News</a></li>
         <li><a href="#calendar">Economic Calendar</a></li>
         <li><a href="#ratings">Analyst Ratings</a></li>
-        <li><a href="#tape">Market Tape</a></li>
-        <li><a href="#movers">Top Movers</a></li>
-        <li><a href="#losers">Top Losses</a></li>
+        <li><a href="/market.html">Market Tape</a></li>
+        <li><a href="/market.html#movers">Top Movers</a></li>
+        <li><a href="/market.html#losers">Top Losses</a></li>
         <li class="nav-group">Quant &amp; Development</li>
         <li><a href="#ict-fund">ICT Studio · Fund Creator</a></li>
         <li><a href="#ict-model">ICT Studio · Model Creator</a></li>
@@ -39,6 +39,8 @@
       <header class="topbar">
         <input type="search" class="global-search" placeholder="Global Search…">
       </header>
+
+      <div id="tape-strip" class="tape-strip"><div class="tape-loading">Live Market Tape wordt geladen…</div></div>
 
       <section class="panel">
         <div class="panel-header">
@@ -83,7 +85,13 @@
           </div>
           <div class="metric-card">
             <div class="metric-label">Dagelijkse P&amp;L</div>
-            <div class="metric-value metric-pending" id="m-daily">— (Fase 2)</div>
+            <div class="metric-value" id="m-daily">—</div>
+            <div class="metric-sub" id="m-daily-status"></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Vs. S&amp;P 500 (dag)</div>
+            <div class="metric-value" id="m-benchmark">—</div>
+            <div class="metric-sub" id="m-benchmark-status"></div>
           </div>
           <div class="metric-card">
             <div class="metric-label">Ongerealiseerd P&amp;L</div>
@@ -113,7 +121,8 @@
             <thead>
               <tr>
                 <th>Ticker</th><th>Aantal</th><th>Gem. aankoopprijs</th>
-                <th>Koers</th><th>Marktwaarde</th><th>Ongerealiseerd P&amp;L</th><th></th>
+                <th>Live koers</th><th>Dag %</th><th>Handmatig override</th>
+                <th>Marktwaarde</th><th>Ongerealiseerd P&amp;L</th><th></th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -210,13 +219,14 @@
   <!-- Mobile: compacte bottom navigation, 5 hoofdonderdelen (sectie 10/11) -->
   <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
     <a href="/dashboard.html">Home</a>
-    <a href="#markets">Markets</a>
+    <a href="/market.html">Markets</a>
     <a href="/portfolio.html" class="active">Portfolio</a>
     <a href="#news">News</a>
     <a href="#more">More</a>
   </nav>
 
   <script src="/js/app.js"></script>
+  <script src="/js/tape.js"></script>
   <script src="/js/portfolio.js"></script>
 </body>
 </html>
