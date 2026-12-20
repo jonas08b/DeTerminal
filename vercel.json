@@ -11,6 +11,9 @@
     { "source": "/api/positions", "destination": "/api/data?route=positions" },
     { "source": "/api/cash", "destination": "/api/data?route=cash" },
     { "source": "/api/dividends", "destination": "/api/data?route=dividends" },
-    { "source": "/api/overview", "destination": "/api/data?route=overview" }
+    { "source": "/api/overview", "destination": "/api/data?route=overview" },
+    { "source": "/api/quote", "destination": "/api/market?route=quote" },
+    { "source": "/api/candles", "destination": "/api/market?route=candles" },
+    { "source": "/api/tape", "destination": "/api/market?route=tape" }
   ]
 }
