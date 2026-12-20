@@ -29,7 +29,8 @@
         const status = item.meta ? item.meta.status : "unavailable";
         const unavailable = status === "unavailable" || item.price === null || item.price === undefined;
         const tr = document.createElement("tr");
-        if (item.meta && item.meta.error) tr.title = item.meta.error;
+        const titleParts = [item.proxyNote, item.meta && item.meta.error].filter(Boolean);
+        if (titleParts.length) tr.title = titleParts.join(" — ");
         tr.innerHTML = `
           <td>${item.label}</td>
           <td>${unavailable ? "n/b" : Number(item.price).toLocaleString("nl-BE", { maximumFractionDigits: 2 })}</td>
