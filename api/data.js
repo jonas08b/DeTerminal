@@ -30,6 +30,11 @@
 // is daardoor hier altijd een plat string zoals "portfolios", nooit een array.
 
 import { getSql, handleDbError, requireString, toNumber } from "./_db.js";
+import { getQuotes } from "./_market.js";
+
+// Fase 2 — benchmark voor "Benchmark comparison" (sectie 1, Concept_DeTerminal.md).
+// S&P 500 via Twelve Data-symbool "SPX" (zelfde bron als de Live Market Tape).
+const BENCHMARK_SYMBOL = "SPX";
 
 // ---------- Helpers ----------
 
@@ -240,14 +245,50 @@ async function positionsCollection(req, res, sql) {
                manual_price, manual_price_updated_at
         FROM positions WHERE portfolio_id = ${portfolioId} ORDER BY ticker ASC;
       `;
+
+      // Fase 2: live koersen via Twelve Data (gecached, zie api/_market.js). Een
+      // handmatig ingevoerde koers (Fase 1) blijft altijd voorrang krijgen — dat
+      // is een expliciete gebruikerskeuze en kan een illiquide/niet-gedekte ticker
+      // betreffen (sectie 14: internationale dekking kan dunner zijn).
+      let liveQuotes = {};
+      if (rows.length > 0) {
+        try {
+          liveQuotes = await getQuotes(sql, rows.map((p) => p.ticker));
+        } catch (err) {
+          liveQuotes = {}; // live koersen zijn een verrijking, geen harde vereiste
+        }
+      }
+
       const positions = rows.map((p) => {
         const quantity = Number(p.quantity);
         const avgPrice = Number(p.avg_price);
         const manualPrice = p.manual_price !== null ? Number(p.manual_price) : null;
         const costBasis = quantity * avgPrice;
-        const priceUsed = manualPrice !== null ? manualPrice : avgPrice;
+
+        const quote = liveQuotes[p.ticker];
+        const livePrice = quote && quote.price !== undefined && quote.price !== null ? Number(quote.price) : null;
+        const liveStatus = quote && quote.meta ? quote.meta.status : "unavailable";
+
+        let priceUsed;
+        let priceSource;
+        if (manualPrice !== null) {
+          priceUsed = manualPrice;
+          priceSource = "manual";
+        } else if (livePrice !== null && (liveStatus === "ok" || liveStatus === "stale-fallback")) {
+          priceUsed = livePrice;
+          priceSource = liveStatus === "ok" ? "live (Twelve Data)" : "live (Twelve Data, laatst bekende cache)";
+        } else {
+          priceUsed = avgPrice;
+          priceSource = "cost-basis (geen koers beschikbaar)";
+        }
+
         const marketValue = quantity * priceUsed;
         const unrealizedPnl = marketValue - costBasis;
+        const dailyChangePct = quote && quote.percentChange !== undefined ? Number(quote.percentChange) : null;
+        const dailyPnl = livePrice !== null && quote && quote.change !== undefined && manualPrice === null
+          ? quantity * Number(quote.change)
+          : null;
+
         return {
           id: p.id,
           portfolioId: p.portfolio_id,
@@ -257,10 +298,14 @@ async function positionsCollection(req, res, sql) {
           currency: p.currency,
           manualPrice,
           manualPriceUpdatedAt: p.manual_price_updated_at,
-          priceSource: manualPrice !== null ? "manual" : "cost-basis (geen koers ingevoerd)",
+          livePrice,
+          priceSource,
           costBasis,
           marketValue,
           unrealizedPnl,
+          dailyChangePct,
+          dailyPnl,
+          quoteMeta: quote ? quote.meta : null,
         };
       });
       return res.status(200).json({ ok: true, positions });
@@ -391,21 +436,50 @@ async function dividendsCollection(req, res, sql) {
 
 // ---------- Overview ----------
 
-async function buildPortfolioOverview(sql, portfolio) {
+async function buildPortfolioOverview(sql, portfolio, benchmarkQuote) {
   const portfolioId = portfolio.id;
 
   const positions = await sql`
-    SELECT quantity, avg_price, manual_price FROM positions WHERE portfolio_id = ${portfolioId};
+    SELECT ticker, quantity, avg_price, manual_price FROM positions WHERE portfolio_id = ${portfolioId};
   `;
+
+  // Fase 2: live koersen (zelfde cache als positionsCollection) voor marktwaarde,
+  // dagelijkse P&L en benchmark-vergelijking. Blijft best-effort: ontbrekende/
+  // niet-gedekte tickers vallen terug op cost-basis (sectie 13/14).
+  let liveQuotes = {};
+  if (positions.length > 0) {
+    try {
+      liveQuotes = await getQuotes(sql, positions.map((p) => p.ticker));
+    } catch (err) {
+      liveQuotes = {};
+    }
+  }
+
   let costBasis = 0;
   let marketValue = 0;
   let hasManualPriceGap = false;
+  let dailyPnl = 0;
+  let dailyPnlKnown = false;
   for (const p of positions) {
     const qty = Number(p.quantity);
     const avg = Number(p.avg_price);
     costBasis += qty * avg;
+
     if (p.manual_price !== null) {
       marketValue += qty * Number(p.manual_price);
+      continue; // handmatige koers heeft geen live dagwijziging beschikbaar
+    }
+
+    const quote = liveQuotes[p.ticker];
+    const status = quote && quote.meta ? quote.meta.status : "unavailable";
+    const livePrice = quote && quote.price !== undefined && quote.price !== null ? Number(quote.price) : null;
+
+    if (livePrice !== null && (status === "ok" || status === "stale-fallback")) {
+      marketValue += qty * livePrice;
+      if (quote.change !== undefined && quote.change !== null) {
+        dailyPnl += qty * Number(quote.change);
+        dailyPnlKnown = true;
+      }
     } else {
       marketValue += qty * avg;
       hasManualPriceGap = true;
@@ -450,6 +524,23 @@ async function buildPortfolioOverview(sql, portfolio) {
   const totalReturn = unrealizedPnl + realizedPnl + dividendsReceived;
   const totalReturnPct = netDeposited > 0 ? (totalReturn / netDeposited) * 100 : null;
 
+  // Benchmark comparison (sectie 1): portefeuille-dagrendement (%) t.o.v. de S&P 500.
+  let benchmarkComparison = null;
+  let benchmarkStatus = "geen posities met live koers om te vergelijken";
+  if (benchmarkQuote && benchmarkQuote.percentChange !== undefined && benchmarkQuote.percentChange !== null) {
+    const prevValue = marketValue - dailyPnl;
+    const portfolioDailyPct = prevValue > 0 ? (dailyPnl / prevValue) * 100 : null;
+    if (portfolioDailyPct !== null) {
+      benchmarkComparison = {
+        benchmarkSymbol: BENCHMARK_SYMBOL,
+        benchmarkDailyPct: Number(benchmarkQuote.percentChange),
+        portfolioDailyPct,
+        differencePct: portfolioDailyPct - Number(benchmarkQuote.percentChange),
+      };
+      benchmarkStatus = benchmarkQuote.meta ? benchmarkQuote.meta.status : "ok";
+    }
+  }
+
   return {
     portfolioId,
     name: portfolio.name,
@@ -464,15 +555,17 @@ async function buildPortfolioOverview(sql, portfolio) {
     totalValue,
     totalReturn,
     totalReturnPct,
-    priceStatus: hasManualPriceGap
-      ? "gedeeltelijk handmatig / geen koers ingevoerd voor alle posities"
-      : positions.length > 0
-      ? "handmatig ingevoerd (Fase 2 koppelt live koersdata)"
-      : "geen open posities",
-    dailyPnl: null,
-    dailyPnlStatus: "beschikbaar vanaf Fase 2 (koersdata/benchmark, zie ontwikkelfases.md)",
-    benchmarkComparison: null,
-    benchmarkStatus: "beschikbaar vanaf Fase 2",
+    priceStatus: positions.length === 0
+      ? "geen open posities"
+      : hasManualPriceGap
+      ? "gedeeltelijk handmatig / geen live koers beschikbaar voor alle posities"
+      : "live (Twelve Data, zie sectie 13 voor databron-details per positie)",
+    dailyPnl: dailyPnlKnown ? dailyPnl : null,
+    dailyPnlStatus: dailyPnlKnown
+      ? "berekend uit live koersen (Twelve Data), posities met handmatige koers tellen niet mee"
+      : "geen enkele positie heeft momenteel een live koers",
+    benchmarkComparison,
+    benchmarkStatus,
   };
 }
 
@@ -480,19 +573,30 @@ async function overview(req, res, sql) {
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"]);
 
   try {
+    // Eén keer de benchmark (S&P 500) ophalen voor alle overviews in deze aanvraag
+    // (gedeelde cache in api/_market.js, dus dit kost geen extra Twelve Data-credits
+    // t.o.v. de Live Market Tape).
+    let benchmarkQuote = null;
+    try {
+      const bq = await getQuotes(sql, [BENCHMARK_SYMBOL]);
+      benchmarkQuote = bq[BENCHMARK_SYMBOL] || null;
+    } catch (err) {
+      benchmarkQuote = null;
+    }
+
     const portfolioIdParam = req.query.portfolioId;
     if (portfolioIdParam) {
       const portfolioId = Number(portfolioIdParam);
       if (!Number.isInteger(portfolioId)) return badRequest(res, "Ongeldig portfolioId.");
       const portfolioRows = await sql`SELECT id, name, type FROM portfolios WHERE id = ${portfolioId};`;
       if (portfolioRows.length === 0) return notFound(res, "Portefeuille niet gevonden.");
-      const ov = await buildPortfolioOverview(sql, portfolioRows[0]);
+      const ov = await buildPortfolioOverview(sql, portfolioRows[0], benchmarkQuote);
       return res.status(200).json({ ok: true, overview: ov });
     }
 
     const portfolios = await sql`SELECT id, name, type FROM portfolios ORDER BY created_at ASC;`;
     const overviews = [];
-    for (const p of portfolios) overviews.push(await buildPortfolioOverview(sql, p));
+    for (const p of portfolios) overviews.push(await buildPortfolioOverview(sql, p, benchmarkQuote));
 
     const total = overviews.reduce(
       (acc, o) => {
@@ -505,13 +609,31 @@ async function overview(req, res, sql) {
         acc.cashBalance += o.cashBalance;
         acc.totalValue += o.totalValue;
         acc.totalReturn += o.totalReturn;
+        if (o.dailyPnl !== null) {
+          acc.dailyPnl = (acc.dailyPnl || 0) + o.dailyPnl;
+          acc.dailyPnlKnown = true;
+        }
         return acc;
       },
-      { costBasis: 0, marketValue: 0, unrealizedPnl: 0, realizedPnl: 0, dividendsReceived: 0, netDeposited: 0, cashBalance: 0, totalValue: 0, totalReturn: 0 }
+      { costBasis: 0, marketValue: 0, unrealizedPnl: 0, realizedPnl: 0, dividendsReceived: 0, netDeposited: 0, cashBalance: 0, totalValue: 0, totalReturn: 0, dailyPnl: null, dailyPnlKnown: false }
     );
     total.totalReturnPct = total.netDeposited > 0 ? (total.totalReturn / total.netDeposited) * 100 : null;
-    total.dailyPnl = null;
-    total.dailyPnlStatus = "beschikbaar vanaf Fase 2 (koersdata/benchmark, zie ontwikkelfases.md)";
+    total.dailyPnlStatus = total.dailyPnlKnown
+      ? "berekend uit live koersen (Twelve Data), posities met handmatige koers tellen niet mee"
+      : "geen enkele positie heeft momenteel een live koers";
+
+    if (benchmarkQuote && benchmarkQuote.percentChange !== undefined && benchmarkQuote.percentChange !== null && total.dailyPnlKnown) {
+      const prevValue = total.marketValue - total.dailyPnl;
+      const portfolioDailyPct = prevValue > 0 ? (total.dailyPnl / prevValue) * 100 : null;
+      total.benchmarkComparison = portfolioDailyPct !== null ? {
+        benchmarkSymbol: BENCHMARK_SYMBOL,
+        benchmarkDailyPct: Number(benchmarkQuote.percentChange),
+        portfolioDailyPct,
+        differencePct: portfolioDailyPct - Number(benchmarkQuote.percentChange),
+      } : null;
+    } else {
+      total.benchmarkComparison = null;
+    }
 
     return res.status(200).json({ ok: true, portfolios: overviews, total });
   } catch (err) {
