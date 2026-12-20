@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>De Terminal — Macro</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="app-shell">
+
+    <nav class="sidebar" aria-label="Hoofdnavigatie desktop">
+      <div class="sidebar-logo">De Terminal</div>
+      <ul>
+        <li><a href="/dashboard.html">Dashboard</a></li>
+        <li><a href="/portfolio.html">Portfolio</a></li>
+        <li><a href="/analysis.html">Analysis</a></li>
+        <li><a href="/macro.html" class="active">Macro</a></li>
+        <li><a href="#news">News</a></li>
+        <li><a href="#calendar">Economic Calendar</a></li>
+        <li><a href="#ratings">Analyst Ratings</a></li>
+        <li><a href="/market.html">Market Tape</a></li>
+        <li><a href="/market.html#movers">Top Movers</a></li>
+        <li><a href="/market.html#losers">Top Losses</a></li>
+        <li class="nav-group">Quant &amp; Development</li>
+        <li><a href="#ict-fund">ICT Studio · Fund Creator</a></li>
+        <li><a href="#ict-model">ICT Studio · Model Creator</a></li>
+        <li><a href="#ict-indicator">ICT Studio · Indicator Creator</a></li>
+        <li><a href="#ict-backtest">ICT Studio · Backtesting</a></li>
+        <li><a href="#ai-research">AI Research Assistant</a></li>
+        <li><a href="#settings">Settings &amp; Customization</a></li>
+      </ul>
+      <button id="logout-btn" class="logout-btn">Uitloggen</button>
+    </nav>
+
+    <main class="main-content">
+      <header class="topbar">
+        <input type="search" class="global-search" placeholder="Global Search…">
+      </header>
+
+      <div id="tape-strip" class="tape-strip"><div class="tape-loading">Live Market Tape wordt geladen…</div></div>
+
+      <section class="panel">
+        <div class="panel-header"><h1>Macro Dashboard</h1></div>
+        <p class="price-status">
+          Databronnen (sectie 13/14, zie <code>Databronnen_DeTerminal.md</code>): Amerikaanse
+          cijfers via <strong>FRED</strong> (Federal Reserve Economic Data), Eurozone-cijfers via
+          de <strong>ECB Data Portal</strong>. Verversing: dagelijks/12-uurlijks gecached — geen
+          tick-per-tick data (sectie 14). Een cijfer dat niet betrouwbaar gratis beschikbaar is
+          (bv. ISM PMI) wordt expliciet als "niet beschikbaar" getoond in plaats van geschat.
+        </p>
+        <div class="card-grid" id="macro-indicators-grid">
+          <div class="metric-card"><div class="metric-value metric-pending">Macro-indicatoren laden…</div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="central-banks">
+        <div class="panel-header"><h2>Central Banks</h2></div>
+        <p class="price-status">
+          Beleidsrentes Federal Reserve (FRED) en ECB (ECB Data Portal). FOMC-/ECB-besluiten,
+          speeches en rate expectations (FedWatch-achtig) volgen in Fase 4 (Economic Calendar) —
+          hier alleen de huidige en historische beleidsrente zelf.
+        </p>
+        <h3 class="mini-heading">Federal Reserve</h3>
+        <div class="card-grid" id="fed-grid">
+          <div class="metric-card"><div class="metric-value metric-pending">Laden…</div></div>
+        </div>
+        <h3 class="mini-heading" style="margin-top:1rem;">European Central Bank</h3>
+        <div class="card-grid" id="ecb-grid">
+          <div class="metric-card"><div class="metric-value metric-pending">Laden…</div></div>
+        </div>
+        <h3 class="mini-heading" style="margin-top:1rem;">Bank of England</h3>
+        <div class="card-grid" id="boe-grid">
+          <div class="metric-card"><div class="metric-value metric-pending">Laden…</div></div>
+        </div>
+      </section>
+
+      <section class="panel" id="global-markets">
+        <div class="panel-header"><h2>Global Markets</h2></div>
+        <p class="price-status">
+          US Treasury yields, Dollar Index (proxy) en EUR/USD via FRED. Gold, Silver, Crude Oil
+          en Bitcoin staan al op de <a href="/market.html">Live Market Tape</a> (ETF-proxy's via
+          Twelve Data) en worden hier niet gedupliceerd.
+        </p>
+        <div class="table-wrap">
+          <table class="data-table" id="global-markets-table">
+            <thead><tr><th>Instrument</th><th>Waarde</th><th>Verandering</th><th>Datum</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bottom-nav" aria-label="Hoofdnavigatie mobiel">
+    <a href="/dashboard.html">Home</a>
+    <a href="/market.html">Markets</a>
+    <a href="/portfolio.html">Portfolio</a>
+    <a href="#news">News</a>
+    <a href="#more">More</a>
+  </nav>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/tape.js"></script>
+  <script src="/js/macro.js"></script>
+</body>
+</html>
