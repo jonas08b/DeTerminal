@@ -50,18 +50,8 @@
         <form id="ticker-form" class="grid-form-sm">
           <input type="text" id="ta-ticker" placeholder="Ticker (bv. AAPL)" value="AAPL" required style="text-transform:uppercase;">
           <select id="ta-interval">
-            <option value="1day" selected>Dag (1D)</option>
+            <option value="1day" selected>Dag</option>
             <option value="1week">Week</option>
-            <option value="1month">Maand</option>
-            <option value="4h">4 uur</option>
-            <option value="1h">1 uur</option>
-            <option value="15min">15 min</option>
-          </select>
-          <select id="ta-outputsize">
-            <option value="90">90 candles</option>
-            <option value="180" selected>180 candles</option>
-            <option value="300">300 candles</option>
-            <option value="500">500 candles</option>
           </select>
           <button type="submit" class="btn btn-primary">Laden</button>
         </form>
