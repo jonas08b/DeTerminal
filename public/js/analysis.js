@@ -159,17 +159,34 @@
     }
   }
 
+  // Chart moet de volledige breedte van zijn paneel vullen (zijkant tot zijkant) en
+  // mee resizen met het venster/paneel — lightweight-charts zet de breedte alleen
+  // vast bij createChart, dus we houden 'm met een ResizeObserver synchroon.
+  const resizeObservers = [];
+
   function makeChart(containerId, height) {
     const el = $(containerId);
     el.innerHTML = "";
     const chart = LightweightCharts.createChart(el, {
+      width: el.clientWidth,
       height,
       layout: { background: { color: "transparent" }, textColor: "#8b9aa8" },
       grid: { vertLines: { color: "#22303c" }, horzLines: { color: "#22303c" } },
       timeScale: { borderColor: "#22303c" },
       rightPriceScale: { borderColor: "#22303c" },
     });
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        chart.applyOptions({ width: entry.contentRect.width });
+      }
+    });
+    ro.observe(el);
+    resizeObservers.push(ro);
     return chart;
+  }
+
+  function clearResizeObservers() {
+    while (resizeObservers.length) resizeObservers.pop().disconnect();
   }
 
   function syncTimeScale(charts) {
@@ -188,6 +205,7 @@
     const times = candles.map((c) => toTime(c.time));
     const closes = candles.map((c) => c.close);
 
+    clearResizeObservers();
     destroyChart("main");
     const mainChart = makeChart("#chart-container", 380);
     const candleSeries = mainChart.addCandlestickSeries({
@@ -284,10 +302,12 @@
     return out;
   }
 
+  const OUTPUTSIZE = 500; // chart vult altijd ~500 candles (zijkant tot zijkant), geen aparte keuze meer
+
   async function loadCandles() {
     const ticker = $("#ta-ticker").value.trim().toUpperCase();
     const interval = $("#ta-interval").value;
-    const outputsize = $("#ta-outputsize").value;
+    const outputsize = OUTPUTSIZE;
     const note = $("#ta-meta-note");
     note.textContent = "Candles laden…";
 
@@ -296,7 +316,8 @@
       const data = await resp.json();
       if (!resp.ok || data.ok === false) throw new Error(data.error || "Kon candles niet ophalen.");
       if (!data.candles || data.candles.length === 0) {
-        note.textContent = `Geen data voor ${ticker} (status: ${data.meta ? data.meta.status : "onbekend"}).`;
+        const reason = data.meta && data.meta.error ? ` — ${data.meta.error}` : "";
+        note.textContent = `Geen data voor ${ticker} (status: ${data.meta ? data.meta.status : "onbekend"}${reason}). Dit kan een tijdelijke rate-limit van Twelve Data zijn (gratis plan) — probeer over een paar minuten opnieuw.`;
         state.candles = [];
         return;
       }
