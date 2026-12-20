@@ -4,5 +4,13 @@
       "path": "/api/cron/test",
       "schedule": "0 6 * * *"
     }
+  ],
+  "rewrites": [
+    { "source": "/api/portfolios", "destination": "/api/data?route=portfolios" },
+    { "source": "/api/transactions", "destination": "/api/data?route=transactions" },
+    { "source": "/api/positions", "destination": "/api/data?route=positions" },
+    { "source": "/api/cash", "destination": "/api/data?route=cash" },
+    { "source": "/api/dividends", "destination": "/api/data?route=dividends" },
+    { "source": "/api/overview", "destination": "/api/data?route=overview" }
   ]
 }
