@@ -29,11 +29,13 @@
       const pctClass = unavailable ? "" : pct >= 0 ? "pnl-positive" : "pnl-negative";
 
       el.className = "tape-item" + (status === "stale-fallback" ? " tape-stale" : "");
-      el.title = item.meta
-        ? `Bron: ${item.meta.source}, status: ${item.meta.status}` +
-          (item.meta.fetchedAt ? `, opgehaald: ${item.meta.fetchedAt}` : "") +
-          (item.meta.error ? ` — ${item.meta.error}` : "")
-        : "Databron onbekend";
+      el.title =
+        (item.proxyNote ? `${item.proxyNote} ` : "") +
+        (item.meta
+          ? `Bron: ${item.meta.source}, status: ${item.meta.status}` +
+            (item.meta.fetchedAt ? `, opgehaald: ${item.meta.fetchedAt}` : "") +
+            (item.meta.error ? ` — ${item.meta.error}` : "")
+          : "Databron onbekend");
       el.innerHTML = unavailable
         ? `<span class="tape-label">${item.label}</span><span class="tape-value tape-na">n/b</span>`
         : `<span class="tape-label">${item.label}</span>
