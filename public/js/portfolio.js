@@ -69,8 +69,34 @@
     $("#m-dividends").textContent = fmtMoney(overview.dividendsReceived);
     $("#m-deposited").textContent = fmtMoney(overview.netDeposited);
     $("#price-status-note").textContent = overview.priceStatus
-      ? `Koersstatus: ${overview.priceStatus}. ${overview.dailyPnlStatus || ""}`
+      ? `Koersstatus: ${overview.priceStatus}.`
       : "";
+
+    // Fase 2: dagelijkse P&L op basis van live koersen (Twelve Data).
+    const dailyEl = $("#m-daily");
+    if (overview.dailyPnl !== null && overview.dailyPnl !== undefined) {
+      dailyEl.textContent = fmtMoney(overview.dailyPnl);
+      dailyEl.className = "metric-value " + (overview.dailyPnl >= 0 ? "pnl-positive" : "pnl-negative");
+    } else {
+      dailyEl.textContent = "—";
+      dailyEl.className = "metric-value metric-pending";
+    }
+    $("#m-daily-status").textContent = overview.dailyPnlStatus || "";
+
+    // Fase 2: benchmark comparison vs. S&P 500 (sectie 1).
+    const benchEl = $("#m-benchmark");
+    const bc = overview.benchmarkComparison;
+    if (bc && bc.differencePct !== null && bc.differencePct !== undefined) {
+      const sign = bc.differencePct >= 0 ? "+" : "";
+      benchEl.textContent = `${sign}${bc.differencePct.toFixed(2)}%`;
+      benchEl.className = "metric-value " + (bc.differencePct >= 0 ? "pnl-positive" : "pnl-negative");
+      $("#m-benchmark-status").textContent =
+        `Portefeuille ${bc.portfolioDailyPct.toFixed(2)}% vs. ${bc.benchmarkSymbol} ${bc.benchmarkDailyPct.toFixed(2)}% (bron: Twelve Data)`;
+    } else {
+      benchEl.textContent = "—";
+      benchEl.className = "metric-value metric-pending";
+      $("#m-benchmark-status").textContent = overview.benchmarkStatus || "";
+    }
   }
 
   async function loadOverview() {
@@ -89,13 +115,24 @@
     $("#positions-empty").hidden = positions.length > 0;
     for (const p of positions) {
       const tr = document.createElement("tr");
+      const dayPctText = p.dailyChangePct !== null && p.dailyChangePct !== undefined
+        ? `${p.dailyChangePct >= 0 ? "+" : ""}${p.dailyChangePct.toFixed(2)}%`
+        : "—";
+      const dayPctClass = p.dailyChangePct !== null && p.dailyChangePct !== undefined
+        ? (p.dailyChangePct >= 0 ? "pnl-positive" : "pnl-negative")
+        : "";
+      const liveTitle = p.quoteMeta
+        ? `Bron: Twelve Data, status: ${p.quoteMeta.status}, opgehaald: ${p.quoteMeta.fetchedAt || "—"}`
+        : "Live koers niet beschikbaar";
       tr.innerHTML = `
         <td>${p.ticker}</td>
         <td>${p.quantity}</td>
         <td>${fmtMoney(p.avgPrice, p.currency)}</td>
+        <td title="${liveTitle}">${p.livePrice !== null ? fmtMoney(p.livePrice, p.currency) : "n/b"}</td>
+        <td class="${dayPctClass}">${dayPctText}</td>
         <td>
           <input type="number" step="any" min="0" class="manual-price-input" data-id="${p.id}"
-                 value="${p.manualPrice !== null ? p.manualPrice : ""}" placeholder="handmatig...">
+                 value="${p.manualPrice !== null ? p.manualPrice : ""}" placeholder="live koers gebruiken...">
         </td>
         <td>${fmtMoney(p.marketValue, p.currency)}</td>
         <td class="${p.unrealizedPnl >= 0 ? "pnl-positive" : "pnl-negative"}">${fmtMoney(p.unrealizedPnl, p.currency)}</td>
