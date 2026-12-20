@@ -33,27 +33,36 @@ const CANDLES_INTRADAY_TTL_MS = 15 * 60 * 1000; // 15 min voor intraday timefram
 const CANDLES_DAILY_TTL_MS = 6 * 60 * 60 * 1000; // 6 uur voor dag/week/maand-candles
 
 // Vaste samenstelling van de Live Market Tape (sectie 7, Concept_DeTerminal.md).
-// LET OP: niet elk gratis Twelve Data-plan dekt elke index/commodity-symbol.
-// Symbolen die niet beschikbaar zijn voor jouw plan geven status "unavailable"
-// terug i.p.v. de hele tape te laten falen (zie sectie 13: "toon waarschuwingen
-// bij ontbrekende data"). Pas deze lijst aan op basis van wat jouw Twelve
-// Data-abonnement daadwerkelijk teruggeeft.
+//
+// LET OP — waarom dit ETF's zijn i.p.v. de "echte" indices/forex/commodity-symbolen:
+// op (veel) gratis/instap Twelve Data-plannen geeft het /quote-endpoint voor directe
+// index- (SPX, DJI, VIX, DAX...), forex- (EUR/USD) en commodity-symbolen (XAU/USD)
+// stilletjes een respons terug zonder prijsveld (geen harde foutmelding), en een kale
+// indexcode als "DAX" kan bovendien toevallig overeenkomen met een compleet ander,
+// wél bestaand aandeel op een willekeurige beurs — vandaar de onverklaarbaar lage
+// "koers" die je zag. Beursgenoteerde ETF's zijn gewone aandelen en worden daarom
+// wél betrouwbaar gedekt door het /quote-endpoint op zo goed als elk plan.
+//
+// Dit zijn dus bewust PROXY's, geen 1-op-1 koers van de onderliggende index/
+// grondstof/valuta (sectie 13-vereiste: transparant labelen). Heb je een hoger
+// Twelve Data-plan met echte indices/forex/commodities? Vervang dan gewoon het
+// "symbol"-veld hieronder door het échte symbool en verwijder/pas "proxyNote" aan.
 export const TAPE_SYMBOLS = [
-  { symbol: "SPX", label: "S&P 500" },
-  { symbol: "IXIC", label: "Nasdaq Composite" },
-  { symbol: "DJI", label: "Dow Jones" },
-  { symbol: "RUT", label: "Russell 2000" },
-  { symbol: "DAX", label: "DAX" },
-  { symbol: "STOXX50E", label: "Euro Stoxx 50" },
-  { symbol: "FTSE", label: "FTSE 100" },
-  { symbol: "N225", label: "Nikkei 225" },
-  { symbol: "VIX", label: "VIX" },
-  { symbol: "XAU/USD", label: "Gold" },
-  { symbol: "XAG/USD", label: "Silver" },
-  { symbol: "WTI/USD", label: "Crude Oil" },
-  { symbol: "BTC/USD", label: "Bitcoin" },
-  { symbol: "EUR/USD", label: "EUR/USD" },
-  { symbol: "DXY", label: "Dollar Index" },
+  { symbol: "SPY", label: "S&P 500", proxyNote: "ETF-proxy (SPDR S&P 500 ETF), geen directe indexkoers." },
+  { symbol: "QQQ", label: "Nasdaq-100", proxyNote: "ETF-proxy (Invesco QQQ); dekt Nasdaq-100, niet de volledige Nasdaq Composite." },
+  { symbol: "DIA", label: "Dow Jones", proxyNote: "ETF-proxy (SPDR Dow Jones ETF), geen directe indexkoers." },
+  { symbol: "IWM", label: "Russell 2000", proxyNote: "ETF-proxy (iShares Russell 2000 ETF), geen directe indexkoers." },
+  { symbol: "EWG", label: "DAX / Duitsland", proxyNote: "ETF-proxy (iShares MSCI Germany), geen directe DAX-koers." },
+  { symbol: "FEZ", label: "Euro Stoxx 50", proxyNote: "ETF-proxy (SPDR Euro Stoxx 50 ETF), geen directe indexkoers." },
+  { symbol: "EWU", label: "FTSE 100 / VK", proxyNote: "ETF-proxy (iShares MSCI United Kingdom), geen directe FTSE-koers." },
+  { symbol: "EWJ", label: "Nikkei 225 / Japan", proxyNote: "ETF-proxy (iShares MSCI Japan), geen directe Nikkei-koers." },
+  { symbol: "VIXY", label: "VIX", proxyNote: "ETF-proxy (ProShares VIX Short-Term Futures ETF); volgt VIX-bewegingen, geen 1:1 spotkoers." },
+  { symbol: "GLD", label: "Gold", proxyNote: "ETF-proxy (SPDR Gold Shares), geen directe spot-goudprijs." },
+  { symbol: "SLV", label: "Silver", proxyNote: "ETF-proxy (iShares Silver Trust), geen directe spot-zilverprijs." },
+  { symbol: "USO", label: "Crude Oil", proxyNote: "ETF-proxy (United States Oil Fund), geen directe spot-olieprijs." },
+  { symbol: "IBIT", label: "Bitcoin", proxyNote: "ETF-proxy (iShares Bitcoin Trust, spot-ETF); volgt BTC/USD nauw maar is geen directe cryptokoers." },
+  { symbol: "FXE", label: "EUR/USD", proxyNote: "ETF-proxy (Invesco CurrencyShares Euro Trust), geen directe forex-koers." },
+  { symbol: "UUP", label: "Dollar Index", proxyNote: "ETF-proxy (Invesco DB US Dollar Index Bullish Fund), geen directe DXY-koers." },
 ];
 
 function apiKey() {
@@ -119,8 +128,18 @@ const MAX_LIVE_FETCHES_PER_CALL = 7;
 async function fetchSingleQuote(symbol) {
   const url = `${TWELVE_DATA_BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${apiKey()}`;
   const q = await fetchJson(url);
-  if (!q || q.status === "error" || (q.code && q.code >= 400)) {
+  if (!q || q.status === "error" || (q.code && Number(q.code) >= 400)) {
     throw new Error((q && q.message) || `Geen data voor ${symbol}.`);
+  }
+  // Sommige plannen geven voor niet-gedekte symbolen een 200-respons terug zónder
+  // bruikbaar prijsveld (dus geen "error"-status, maar ook geen koers). Dat moet
+  // hier als harde fout behandeld worden, anders tonen we ten onrechte status "ok"
+  // bij een lege koers (sectie 13: geen cijfer tonen zonder herleidbare brondata).
+  if (q.close === undefined || q.close === null || Number.isNaN(Number(q.close))) {
+    throw new Error(
+      `Twelve Data gaf geen 'close'-veld terug voor ${symbol} (mogelijk niet gedekt door jouw plan). ` +
+      `Ontvangen velden: ${Object.keys(q).join(", ") || "geen"}.`
+    );
   }
   return {
     symbol,
@@ -252,8 +271,9 @@ export async function getCandles(sql, symbol, interval, outputsize) {
 export async function getTape(sql) {
   const symbols = TAPE_SYMBOLS.map((s) => s.symbol);
   const quotes = await getQuotes(sql, symbols);
-  return TAPE_SYMBOLS.map(({ symbol, label }) => ({
+  return TAPE_SYMBOLS.map(({ symbol, label, proxyNote }) => ({
     label,
+    proxyNote,
     ...quotes[symbol],
   }));
 }
