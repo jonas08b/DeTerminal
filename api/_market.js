@@ -93,20 +93,52 @@ function isFresh(row, ttlMs) {
   return age < ttlMs;
 }
 
-function withMeta(payload, row, status) {
+function withMeta(payload, row, status, error) {
+  const meta = {
+    source: "Twelve Data",
+    fetchedAt: row ? row.fetched_at : new Date().toISOString(),
+    status, // ok | stale-fallback | unavailable
+  };
+  if (error) meta.error = error;
+  return { ...payload, meta };
+}
+
+// Gratis Twelve Data-plannen staan maar enkele credits per minuut toe (doorgaans 8/min).
+// Eén comma-separated batch-aanvraag met veel symbolen telt als evenveel credits ineens
+// en faalt dan in zijn geheel (met als zichtbaar gevolg: ALLE symbolen tonen "n/b",
+// ook de symbolen die prima beschikbaar zijn). Daarom:
+//  1) elk symbool wordt APART opgevraagd, zodat één niet-ondersteund of rate-limited
+//     symbool niet de hele set laat mislukken;
+//  2) per serverless-aanroep wordt maar een beperkt aantal verse Twelve Data-requests
+//     gedaan (MAX_LIVE_FETCHES_PER_CALL); de rest blijft "unavailable" voor déze
+//     aanvraag en wordt bij een volgende poll (TTL/polling-interval, zie tape.js)
+//     alsnog opgehaald. Dit verspreidt de credits vanzelf over de tijd i.p.v. ze
+//     allemaal in dezelfde minuut te verbruiken.
+const MAX_LIVE_FETCHES_PER_CALL = 7;
+
+async function fetchSingleQuote(symbol) {
+  const url = `${TWELVE_DATA_BASE}/quote?symbol=${encodeURIComponent(symbol)}&apikey=${apiKey()}`;
+  const q = await fetchJson(url);
+  if (!q || q.status === "error" || (q.code && q.code >= 400)) {
+    throw new Error((q && q.message) || `Geen data voor ${symbol}.`);
+  }
   return {
-    ...payload,
-    meta: {
-      source: "Twelve Data",
-      fetchedAt: row ? row.fetched_at : new Date().toISOString(),
-      status, // ok | stale-fallback | unavailable
-    },
+    symbol,
+    name: q.name || symbol,
+    exchange: q.exchange || null,
+    currency: q.currency || null,
+    price: q.close !== undefined ? Number(q.close) : null,
+    open: q.open !== undefined ? Number(q.open) : null,
+    high: q.high !== undefined ? Number(q.high) : null,
+    low: q.low !== undefined ? Number(q.low) : null,
+    previousClose: q.previous_close !== undefined ? Number(q.previous_close) : null,
+    change: q.change !== undefined ? Number(q.change) : null,
+    percentChange: q.percent_change !== undefined ? Number(q.percent_change) : null,
+    volume: q.volume !== undefined ? Number(q.volume) : null,
+    dataTimestamp: q.datetime || null,
   };
 }
 
-// ---------- Quotes (single + batch) ----------
-// Eén Twelve Data-aanroep kan meerdere symbolen tegelijk ophalen (comma-separated),
-// wat API-credits spaart — belangrijk gezien de gratis-tier rate limits (sectie 14).
 export async function getQuotes(sql, symbols) {
   const unique = [...new Set(symbols.map((s) => s.trim().toUpperCase()))].filter(Boolean);
   const result = {};
@@ -121,54 +153,39 @@ export async function getQuotes(sql, symbols) {
     }
   }
 
-  if (toFetch.length > 0) {
-    try {
-      const joined = toFetch.map((t) => t.symbol).join(",");
-      const url = `${TWELVE_DATA_BASE}/quote?symbol=${encodeURIComponent(joined)}&apikey=${apiKey()}`;
-      const data = await fetchJson(url);
-      // Bij één symbool geeft Twelve Data het object direct terug (geen wrapper per symbool).
-      const bySymbol = toFetch.length === 1 && data.symbol ? { [toFetch[0].symbol]: data } : data;
+  const toFetchNow = toFetch.slice(0, MAX_LIVE_FETCHES_PER_CALL);
+  const deferred = toFetch.slice(MAX_LIVE_FETCHES_PER_CALL);
 
-      for (const { symbol, staleRow } of toFetch) {
-        const q = bySymbol[symbol];
-        if (!q || q.code >= 400 || q.status === "error") {
-          if (staleRow) {
-            result[symbol] = withMeta(staleRow.payload, staleRow, "stale-fallback");
-          } else {
-            result[symbol] = { symbol, meta: { source: "Twelve Data", fetchedAt: new Date().toISOString(), status: "unavailable" } };
-          }
-          continue;
-        }
-        const payload = {
-          symbol,
-          name: q.name || symbol,
-          exchange: q.exchange || null,
-          currency: q.currency || null,
-          price: q.close !== undefined ? Number(q.close) : null,
-          open: q.open !== undefined ? Number(q.open) : null,
-          high: q.high !== undefined ? Number(q.high) : null,
-          low: q.low !== undefined ? Number(q.low) : null,
-          previousClose: q.previous_close !== undefined ? Number(q.previous_close) : null,
-          change: q.change !== undefined ? Number(q.change) : null,
-          percentChange: q.percent_change !== undefined ? Number(q.percent_change) : null,
-          volume: q.volume !== undefined ? Number(q.volume) : null,
-          dataTimestamp: q.datetime || null,
-        };
-        await writeCache(sql, `quote:${symbol}`, payload, "ok");
-        result[symbol] = withMeta(payload, { fetched_at: new Date().toISOString() }, "ok");
-      }
+  for (const { symbol, staleRow } of toFetchNow) {
+    try {
+      const payload = await fetchSingleQuote(symbol);
+      await writeCache(sql, `quote:${symbol}`, payload, "ok");
+      result[symbol] = withMeta(payload, { fetched_at: new Date().toISOString() }, "ok");
     } catch (err) {
-      // Hele batch-aanroep mislukt (bv. rate limit/netwerk): val terug op stale cache per symbool.
-      for (const { symbol, staleRow } of toFetch) {
-        if (staleRow) {
-          result[symbol] = withMeta(staleRow.payload, staleRow, "stale-fallback");
-        } else {
-          result[symbol] = {
-            symbol,
-            meta: { source: "Twelve Data", fetchedAt: new Date().toISOString(), status: "unavailable", error: String(err.message || err) },
-          };
-        }
+      const message = String((err && err.message) || err);
+      await writeCache(sql, `quote:${symbol}`, (staleRow && staleRow.payload) || { symbol }, "error");
+      if (staleRow) {
+        result[symbol] = withMeta(staleRow.payload, staleRow, "stale-fallback", message);
+      } else {
+        result[symbol] = {
+          symbol,
+          meta: { source: "Twelve Data", fetchedAt: new Date().toISOString(), status: "unavailable", error: message },
+        };
       }
+    }
+  }
+
+  for (const { symbol, staleRow } of deferred) {
+    if (staleRow) {
+      result[symbol] = withMeta(staleRow.payload, staleRow, "stale-fallback", "Nog niet ververst deze cyclus (rate-limit spreiding).");
+    } else {
+      result[symbol] = {
+        symbol,
+        meta: {
+          source: "Twelve Data", fetchedAt: new Date().toISOString(), status: "unavailable",
+          error: "Nog niet opgehaald (rate-limit spreiding) — probeer over enkele minuten opnieuw.",
+        },
+      };
     }
   }
 
