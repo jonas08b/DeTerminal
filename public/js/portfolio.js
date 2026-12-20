@@ -153,9 +153,22 @@
         <td>${t.realized_pnl !== null ? fmtMoney(Number(t.realized_pnl), t.currency) : "—"}</td>
         <td>${t.note || ""}</td>
         <td>${t.screenshot_url ? `<a href="${t.screenshot_url}" target="_blank" rel="noopener">bekijk</a>` : "—"}</td>
+        <td><button class="btn btn-ghost btn-sm edit-journal-btn" data-id="${t.id}"
+                     data-note="${(t.note || "").replace(/"/g, "&quot;")}"
+                     data-screenshot="${(t.screenshot_url || "").replace(/"/g, "&quot;")}">Bewerken</button></td>
       `;
       tbody.appendChild(tr);
     }
+
+    tbody.querySelectorAll(".edit-journal-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("#je-id").value = btn.getAttribute("data-id");
+        $("#je-note").value = btn.getAttribute("data-note") || "";
+        $("#je-screenshot").value = btn.getAttribute("data-screenshot") || "";
+        $("#journal-edit-form").hidden = false;
+        $("#journal-edit-form").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
   }
 
   async function loadJournal() {
@@ -225,8 +238,32 @@
 
   $("#portfolio-select").addEventListener("change", async (e) => {
     state.currentPortfolioId = e.target.value ? Number(e.target.value) : null;
+    $("#delete-portfolio-btn").hidden = !state.currentPortfolioId;
     try {
       await refreshAll();
+    } catch (err) {
+      showFeedback(err.message, true);
+    }
+  });
+
+  $("#delete-portfolio-btn").addEventListener("click", async () => {
+    if (!state.currentPortfolioId) return;
+    const portfolio = state.portfolios.find((p) => p.id === state.currentPortfolioId);
+    const label = portfolio ? `"${portfolio.name}"` : "deze portefeuille";
+    const confirmed = window.confirm(
+      `Weet je zeker dat je ${label} wilt verwijderen? Alle posities, transacties, cashmutaties en ` +
+      `dividenden van deze portefeuille worden definitief verwijderd. Dit kan niet ongedaan gemaakt worden.`
+    );
+    if (!confirmed) return;
+
+    try {
+      await api(`/api/portfolios/${state.currentPortfolioId}`, { method: "DELETE" });
+      state.currentPortfolioId = null;
+      $("#delete-portfolio-btn").hidden = true;
+      await loadPortfolios();
+      $("#portfolio-select").value = "";
+      await refreshAll();
+      showFeedback("Portefeuille verwijderd.");
     } catch (err) {
       showFeedback(err.message, true);
     }
@@ -335,6 +372,29 @@
       $("#div-currency").value = "USD";
       showFeedback("Dividend geregistreerd.");
       await refreshAll();
+    } catch (err) {
+      showFeedback(err.message, true);
+    }
+  });
+
+  $("#je-cancel").addEventListener("click", () => {
+    $("#journal-edit-form").hidden = true;
+  });
+
+  $("#journal-edit-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = $("#je-id").value;
+    try {
+      await api(`/api/transactions/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          note: $("#je-note").value,
+          screenshotUrl: $("#je-screenshot").value,
+        }),
+      });
+      $("#journal-edit-form").hidden = true;
+      showFeedback("Transactie bijgewerkt.");
+      await loadJournal();
     } catch (err) {
       showFeedback(err.message, true);
     }
